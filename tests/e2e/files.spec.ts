@@ -85,3 +85,43 @@ test('marks from a file are only ever text', async ({ app, page }) => {
   await expect(app.info()).toContainText(evil);
   await expect(page.locator('img[src=x]')).toHaveCount(0);
 });
+
+test('a full device says so, keeps what it has, and goes on when there is room again', async ({ app, page }) => {
+  // No browser can really be given a smaller disk from a test, so the write that doesn't fit fails the way browsers make it fail.
+  await page.addInitScript(() => {
+    const disk = { full: '' };
+    Object.assign(window, { disk });
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...value: Parameters<typeof put>) {
+      if (this.name === disk.full) throw new DOMException('The current transaction exceeded its quota limitations.', 'QuotaExceededError');
+      return put.apply(this, value);
+    };
+  });
+  const full = (store: string) => page.evaluate((name) => { (window as unknown as { disk: { full: string } }).disk.full = name; }, store);
+  const add = (file: files.TestFile) => app.choose([file], () => page.locator('.open-new').click());
+  await app.start();
+  await app.add(files.columnSheet(), files.notesSheet());
+
+  // No room for the file: it is refused by name, and leaves nothing behind.
+  await full('originals');
+  await add(files.secondModel());
+  await expect(page.locator('.notices li').filter({ hasText: 'Hall 7' })).toContainText(app.t('error.storage_full'));
+  await expect(page.getByTestId('card')).toHaveCount(2);
+
+  // Room for the file but not for the prepared model: it says what is wrong, and the other plans still open.
+  await full('models');
+  await add(files.secondModel());
+  await expect(page.getByRole('heading', { name: app.t('model.failed') })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.model-pane')).toContainText(app.t('error.storage_full'));
+  await page.getByRole('link', { name: app.t('top.library') }).click();
+  await expect(app.card('Hall 7 mezzanine').getByRole('alert')).toContainText(app.t('error.storage_full'));
+  await app.open(files.NAMES.column);
+  await app.sheetReady();
+
+  // With room again, the same plan is prepared after all.
+  await full('');
+  await page.getByRole('link', { name: app.t('top.library') }).click();
+  await app.open('Hall 7 mezzanine');
+  await app.button('common.retry').click();
+  await app.modelReady();
+});

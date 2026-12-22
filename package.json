@@ -64,6 +64,9 @@
     "workbox-build": "7.4.1"
   },
   "overrides": {
-    "playwright-core": "1.63.0"
+    "playwright-core": "1.63.0",
+    "workbox-build": {
+      "glob": "14.0.9"
+    }
   }
 }

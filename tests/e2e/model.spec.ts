@@ -149,8 +149,8 @@ test('measuring along a beam', async ({ app, page }) => {
   expect(measured).toBeLessThan(3000);
   await app.button('measure.again', app.panel()).click();
   await expect(app.panel()).toContainText(app.t('measure.first'));
-  // Beside the beam there is nothing to measure.
-  await app.touch({ x: middle.x, y: middle.y - 90 });
+  // Beside the beam there is nothing to measure. (Below it: above it, on a phone, is the button that ends "only this piece".)
+  await app.touch({ x: middle.x, y: middle.y + 90 });
   await expect(app.toast()).toContainText(app.t('measure.missed'));
 });
 
