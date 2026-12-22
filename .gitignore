@@ -1,0 +1,33 @@
+# dependencies and builds
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# local tooling
+.DS_Store
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+deploy/deploy.env
+
+# test output
+test-results/
+playwright-report/
+.playwright/
+
+# PRIVATE: real construction files never go into this repository.
+# The sample plan and the tests use invented ones (scripts/sample, tests/e2e/files.ts).
+private-samples/
+*.ifc
+*.ifczip
+*.dwg
+*.frag
+*.pdf
+
+# made by "npm run assets"
+public/vendor/
+public/sample/
+public/licenses.txt
