@@ -10,9 +10,11 @@ import { LIMITS } from '../import/limits.ts';
 import { checkFile, kindOf, type SourceFormat } from '../import/sniff.ts';
 import { modelPicture, THUMBNAIL } from '../import/thumbnails.ts';
 import * as library from '../storage/library.ts';
+import { i18next } from '../i18n/index.ts';
 import type { DocumentRecord, LinkRecord, ProjectRecord } from '../storage/types.ts';
 import { closeSheet, openSheet, sheetPicture } from '../viewer2d/pdf.ts';
 import { reportProblem } from './report.ts';
+import { useToast } from './toast-store.ts';
 
 export interface Job { stage: 'waiting' | 'reading' | 'converting' | 'indexing'; progress: number }
 /** Something about a chosen file that the person should know. */
@@ -37,6 +39,8 @@ interface LibraryState {
   update(id: string, change: Partial<Pick<DocumentRecord, 'displayName' | 'favorite' | 'projectId' | 'companionId'>>): Promise<void>;
   /** Remembers when a plan was last looked at. */
   opened(id: string): void;
+  /** Remembers that the picture of a model was made and stored. */
+  pictured(id: string): Promise<void>;
   removeDocument(id: string): Promise<void>;
   createProject(name: string): Promise<ProjectRecord>;
   renameProject(id: string, name: string): Promise<void>;
@@ -54,15 +58,27 @@ const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastCh
 const announce = () => channel?.postMessage('changed');
 
 export const useLibrary = create<LibraryState>((set, get) => {
-  const patchDocument = async (id: string, change: Partial<DocumentRecord>): Promise<DocumentRecord | null> => {
+  /**
+   * Changes happen one after the other and are stored before they are shown.
+   * What is on screen is what a refresh would show, and a plan that was just
+   * deleted is not written back by a change that was still on its way.
+   */
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const done = last.then(work);
+    last = done.catch(() => undefined);
+    return done;
+  };
+  const show = (id: string, change: Partial<DocumentRecord>) => set((s) => ({ documents: s.documents.map((d) => (d.id === id ? { ...d, ...change } : d)) }));
+  const patchDocument = (id: string, change: Partial<DocumentRecord>): Promise<DocumentRecord | null> => inTurn(async () => {
     const before = get().documents.find((d) => d.id === id);
     if (!before) return null;
     const after = { ...before, ...change };
-    set((s) => ({ documents: s.documents.map((d) => (d.id === id ? after : d)) }));
     await library.saveDocument(after);
+    show(id, change);
     announce();
     return after;
-  };
+  });
   const setJob = (id: string, job: Job | null) => set((s) => {
     const jobs = { ...s.jobs };
     if (job) jobs[id] = job; else delete jobs[id];
@@ -130,7 +146,9 @@ export const useLibrary = create<LibraryState>((set, get) => {
       if (code === 'cancelled') await get().removeDocument(id);
       else {
         reportProblem(code);
-        await patchDocument(id, { status: 'failed', error: code, attempts: 0 }).catch(() => undefined);
+        const failed = { status: 'failed', error: code, attempts: 0 } as const;
+        // Even when the device is too full to store it, the card has to say so.
+        await patchDocument(id, failed).catch(() => show(id, failed));
       }
     } finally { running.delete(id); }
   }
@@ -139,11 +157,11 @@ export const useLibrary = create<LibraryState>((set, get) => {
   const notice = (fileName: string, code: ImportNotice['code'], documentId: string | null = null) =>
     set((s) => ({ notices: [...s.notices, { id: freshId(), fileName: stripControls(fileName), code, documentId }] }));
 
-  const reload = async () => {
+  const reload = () => inTurn(async () => {
     const { projects, documents, links } = await library.readLibrary();
     set({ projects, documents, links });
     return documents;
-  };
+  });
   let reloading: ReturnType<typeof setTimeout> | undefined;
   channel?.addEventListener('message', () => { clearTimeout(reloading); reloading = setTimeout(() => { if (get().loaded) void reload(); }, 150); });
 
@@ -155,6 +173,7 @@ export const useLibrary = create<LibraryState>((set, get) => {
       try {
         const documents = await reload();
         set({ loaded: true, failure: null });
+        void library.sweep().catch(() => undefined);
         for (const document of documents.filter((d) => d.status === 'pending')) {
           // It was being prepared when the browser went down, twice. Trying again would only repeat that.
           if (document.attempts >= 2) await patchDocument(document.id, { status: 'failed', error: 'out_of_memory', attempts: 0 });
@@ -204,8 +223,7 @@ export const useLibrary = create<LibraryState>((set, get) => {
               revision: parsed.revision, tokens: parsed.tokens, size: file.size, hash, importedAt: Date.now(), openedAt: null, favorite: false,
               status: 'pending', error: null, attempts: 0, hasThumbnail: false, pages: null, elements: null, application: null, companionId: null,
             };
-            await library.addDocument(document, file);
-            set((s) => ({ documents: [...s.documents, document] }));
+            await inTurn(async () => { await library.addDocument(document, file); set((s) => ({ documents: [...s.documents, document] })); });
             announce();
             done.push(document);
             enqueue(document.id);
@@ -233,19 +251,25 @@ export const useLibrary = create<LibraryState>((set, get) => {
 
     dismissNotice(id) { set((s) => ({ notices: s.notices.filter((n) => n.id !== id) })); },
 
-    async update(id, change) { await patchDocument(id, change); },
+    async update(id, change) {
+      try { await patchDocument(id, change); }
+      catch (error) { useToast.getState().show(i18next.t(errorCode(error) === 'storage_full' ? 'error.storage_full' : 'error.storage_failed')); }
+    },
     opened(id) { void patchDocument(id, { openedAt: Date.now() }).catch(() => undefined); },
+    async pictured(id) { await patchDocument(id, { hasThumbnail: true }); },
 
     async removeDocument(id) {
       const at = queue.indexOf(id);
       if (at >= 0) queue.splice(at, 1);
       running.get(id)?.abort();
-      await library.removeDocument(id);
-      set((s) => ({
-        documents: s.documents.filter((d) => d.id !== id).map((d) => (d.companionId === id ? { ...d, companionId: null } : d)),
-        links: s.links.filter((l) => l.sheetId !== id && l.modelId !== id),
-        notices: s.notices.filter((n) => n.documentId !== id),
-      }));
+      await inTurn(async () => {
+        await library.removeDocument(id);
+        set((s) => ({
+          documents: s.documents.filter((d) => d.id !== id).map((d) => (d.companionId === id ? { ...d, companionId: null } : d)),
+          links: s.links.filter((l) => l.sheetId !== id && l.modelId !== id),
+          notices: s.notices.filter((n) => n.documentId !== id),
+        }));
+      });
       announce();
     },
 
@@ -255,16 +279,14 @@ export const useLibrary = create<LibraryState>((set, get) => {
       const project = get().projects.find((p) => p.id === id);
       if (!project || !name.trim()) return;
       const after = { ...project, name: name.trim() };
-      await library.saveProject(after);
-      set((s) => ({ projects: s.projects.map((p) => (p.id === id ? after : p)) }));
+      await inTurn(async () => { await library.saveProject(after); set((s) => ({ projects: s.projects.map((p) => (p.id === id ? after : p)) })); });
       announce();
     },
 
     /** Removes the grouping only. The plans in it move to "no project". */
     async removeProject(id) {
       for (const document of get().documents.filter((d) => d.projectId === id)) await patchDocument(document.id, { projectId: null });
-      await library.removeProject(id);
-      set((s) => ({ projects: s.projects.filter((p) => p.id !== id) }));
+      await inTurn(async () => { await library.removeProject(id); set((s) => ({ projects: s.projects.filter((p) => p.id !== id) })); });
       announce();
     },
 
@@ -272,32 +294,30 @@ export const useLibrary = create<LibraryState>((set, get) => {
       const project = get().projects.find((p) => p.id === projectId);
       if (!project) return;
       const after = { ...project, order: ids };
+      // Shown first, so that pressing "earlier" several times quickly counts every time.
       set((s) => ({ projects: s.projects.map((p) => (p.id === projectId ? after : p)) }));
-      await library.saveProject(after);
+      await inTurn(() => library.saveProject(after));
       announce();
     },
 
     async link(sheetId, modelId, mark, state) {
       const known = get().links.find((l) => l.sheetId === sheetId && l.modelId === modelId && l.mark === mark);
       const record: LinkRecord = { id: known?.id ?? freshId(), sheetId, modelId, mark, state, createdAt: Date.now() };
-      await library.saveLink(record);
-      set((s) => ({ links: [...s.links.filter((l) => l.id !== record.id), record] }));
+      await inTurn(async () => { await library.saveLink(record); set((s) => ({ links: [...s.links.filter((l) => l.id !== record.id), record] })); });
       announce();
     },
 
     async unlink(sheetId, modelId, mark) {
       const known = get().links.find((l) => l.sheetId === sheetId && l.modelId === modelId && l.mark === mark);
       if (!known) return;
-      await library.removeLink(known.id);
-      set((s) => ({ links: s.links.filter((l) => l.id !== known.id) }));
+      await inTurn(async () => { await library.removeLink(known.id); set((s) => ({ links: s.links.filter((l) => l.id !== known.id) })); });
       announce();
     },
   };
 
   async function makeProject(name: string, code: string | null): Promise<ProjectRecord> {
     const project: ProjectRecord = { id: freshId(), name: name.trim(), code, createdAt: Date.now(), order: [] };
-    await library.saveProject(project);
-    set((s) => ({ projects: [...s.projects, project] }));
+    await inTurn(async () => { await library.saveProject(project); set((s) => ({ projects: [...s.projects, project] })); });
     announce();
     return project;
   }
@@ -319,11 +339,7 @@ export async function makePictures(stillWanted: () => boolean): Promise<void> {
         const picture = model && await modelPicture(model.fragments, next.id);
         if (!picture) continue;
         await library.putThumbnail(next.id, picture);
-        const document = useLibrary.getState().documents.find((d) => d.id === next.id);
-        if (!document) continue;
-        const after = { ...document, hasThumbnail: true };
-        await library.saveDocument(after);
-        useLibrary.setState((s) => ({ documents: s.documents.map((d) => (d.id === after.id ? after : d)) }));
+        await useLibrary.getState().pictured(next.id);
       } catch (error) { if (error instanceof AppError && error.code === 'graphics_unavailable') return; }
     }
   } finally { picturing = false; }

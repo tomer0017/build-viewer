@@ -41,4 +41,15 @@ describe('the library on the device', () => {
     await expect(library.original(record('a'))).rejects.toMatchObject({ code: 'file_missing' });
     expect(await (await library.original(record('b'))).text()).toBe('xyz');
   });
+  it('clears what was stored for a plan after it was deleted, and nothing else', async () => {
+    const { index } = await sampleModel();
+    await library.putModel('gone', new Uint8Array([1, 2, 3]), index);
+    await library.putThumbnail('gone', new Blob(['picture']));
+    await library.putThumbnail('b', new Blob(['picture']));
+    await library.sweep();
+    expect(await library.readModel('gone')).toBeNull();
+    expect(await library.thumbnail('gone')).toBeNull();
+    expect(await library.thumbnail('b')).not.toBeNull();
+    expect(await (await library.original(record('b'))).text()).toBe('xyz');
+  });
 });

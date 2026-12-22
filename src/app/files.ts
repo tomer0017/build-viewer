@@ -1,9 +1,11 @@
 import { original } from '../storage/library.ts';
 import type { DocumentRecord } from '../storage/types.ts';
 
-export const ACCEPT = '.ifc,.ifczip,.pdf,.dwg,application/pdf';
+const ACCEPT = '.ifc,.ifczip,.pdf,.dwg,application/pdf';
+/** Android goes by type and not by name, and every app that hands over files has its own idea of what an IFC is. */
+const ANDROID = `${ACCEPT},application/octet-stream,application/x-step,application/ifc,model/ifc,text/plain,application/zip,image/vnd.dwg,application/acad`;
 
-/** Opens the device's own file picker. On iPad, files the picker can't identify must stay selectable. */
+/** Opens the device's own file picker. A file that turns out to be something else is explained afterwards; one that can't be picked is a dead end. */
 export function chooseFiles(options: { multiple?: boolean; accept?: string } = {}): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
@@ -11,7 +13,7 @@ export function chooseFiles(options: { multiple?: boolean; accept?: string } = {
     input.multiple = options.multiple ?? true;
     // iPadOS greys out .ifc and .dwg when a list of types is given, because it doesn't know them.
     const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (!apple || options.accept) input.accept = options.accept ?? ACCEPT;
+    if (!apple || options.accept) input.accept = options.accept ?? (/Android/.test(navigator.userAgent) ? ANDROID : ACCEPT);
     input.style.display = 'none';
     input.dataset.testid = 'file-input';
     const finish = (files: File[]) => { input.remove(); resolve(files); };

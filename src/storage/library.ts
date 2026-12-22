@@ -41,6 +41,18 @@ export async function removeDocument(id: string): Promise<void> {
   ]);
 }
 
+/** Removes what was made for a plan that is gone. A plan deleted at the moment its model was being stored would otherwise leave megabytes that nothing shows. */
+export async function sweep(): Promise<void> {
+  const db = await database();
+  const tx = db.transaction(['documents', 'originals', 'models', 'indexes', 'thumbnails', 'views'], 'readwrite');
+  const alive = new Set(await tx.objectStore('documents').getAllKeys());
+  for (const name of ['originals', 'models', 'indexes', 'thumbnails', 'views'] as const) {
+    const store = tx.objectStore(name);
+    for (const key of await store.getAllKeys()) if (!alive.has(key)) await store.delete(key);
+  }
+  await tx.done;
+}
+
 /** The document and its file are written together, so a card never points at nothing. */
 export const addDocument = (document: DocumentRecord, file: Blob) => writing(async () => {
   const db = await database();
