@@ -17,6 +17,8 @@ async function get(path, options = {}) {
   }
 }
 const of = (response, name) => response.headers.get(name) ?? '';
+/** nginx has both versions of a file and usually sends the smaller one, but not always. Every browser reads both. */
+const compressed = (response) => /^(br|gzip)$/.test(of(response, 'content-encoding'));
 
 const home = await get('/');
 const html = await home.text();
@@ -28,7 +30,7 @@ check('the page is always asked for again', of(home, 'cache-control') === 'no-ca
 
 const script = /src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1];
 const js = await get(script);
-check('scripts: type, compression, caching', /^text\/javascript/.test(of(js, 'content-type')) && of(js, 'content-encoding') === 'br' && /immutable/.test(of(js, 'cache-control')), [...js.headers].join(' '));
+check('scripts: type, compression, caching', /^text\/javascript/.test(of(js, 'content-type')) && compressed(js) && /immutable/.test(of(js, 'cache-control')), [...js.headers].join(' '));
 check('scripts keep the security headers', of(js, 'content-security-policy') === HEADERS['Content-Security-Policy']);
 const worker = await get('/sw.js');
 const precache = await worker.text();
@@ -37,7 +39,7 @@ const wasmPath = /vendor\/web-ifc-[^"'`]+\.wasm/.exec(precache)?.[0];
 const wasm = await get(`/${wasmPath}`);
 const bytes = new Uint8Array(await wasm.arrayBuffer());
 check('WebAssembly: type and contents', of(wasm, 'content-type') === 'application/wasm' && WebAssembly.validate(bytes), of(wasm, 'content-type'));
-check('WebAssembly is compressed on the way', of(wasm, 'content-encoding') === 'br', of(wasm, 'content-encoding'));
+check('WebAssembly is compressed on the way', compressed(wasm), of(wasm, 'content-encoding'));
 const module = await get(`/${/assets\/pdf\.worker[^"'`]+\.mjs/.exec(precache)?.[0]}`);
 check('module scripts: type', module.status === 200 && /^text\/javascript/.test(of(module, 'content-type')), of(module, 'content-type'));
 const manifest = await get('/manifest.webmanifest');

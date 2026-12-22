@@ -1,6 +1,6 @@
 # Testing
 
-Results of 22 December 2026, on a MacBook with 8 cores and 16 GB. Browser tests ran in Playwright's Chromium and WebKit (the engine of Safari).
+Results of 22 and 23 December 2026, on a MacBook with 8 cores and 16 GB. Browser tests ran in Playwright's Chromium and WebKit (the engine of Safari).
 
 **Not tested on physical devices.** iPad, Android tablet and phone were tested as profiles: the right engine, screen size, touch and language, on a computer. Speed, memory and touch still have to be confirmed on the devices that will be used. See [What has not been tested](#what-has-not-been-tested).
 
@@ -13,12 +13,14 @@ Results of 22 December 2026, on a MacBook with 8 cores and 16 GB. Browser tests 
 | | iPad Pro 11, WebKit, Hebrew | 29 passed, 1 not applicable |
 | | Galaxy Tab S9, Chromium, Hebrew | 27 passed, 1 not applicable |
 | | Pixel 7, Chromium, Russian | 27 passed, 1 not applicable |
-| Browser tests, live site | Desktop, all but the two offline tests | @@LIVE_DESKTOP@@ |
-| | iPad, all but the two offline tests | @@LIVE_IPAD@@ |
+| Browser tests, live site | Desktop, all but the two offline tests | 35 passed |
+| | iPad, all but the two offline tests | 27 passed, 1 not applicable |
 | | Android tablet: model and accessibility | 11 passed, 1 not applicable |
 | | Phone: drawings and accessibility | 10 passed, 1 not applicable |
 | Live site with the connection cut | Desktop and Android tablet | Opened a model, searched, opened its drawing and imported a new IFC |
 | `deploy/verify.mjs` | Live site | 25 checks passed |
+| Going back to an earlier release, and forward again | Live site | Works, in about eight seconds with its checks |
+| A deployment whose checks fail (made to fail) | Live site | The previous release came back by itself |
 | `npm audit` | All packages | 0 known vulnerabilities |
 
 "Not applicable" is the keyboard test, which belongs to the desktop size.
@@ -57,6 +59,8 @@ Two real steel models exported from Tekla, both IFC 2x3. They are private and ar
 | From choosing a piece to its card | 0.06 s / 0.09 s | 0.06 s / 0.08 s |
 | Turning the whole model | 60 / 60 frames a second | 60 / 60 frames a second |
 | Slowest frame in twenty | 17 ms / 27 ms | 17 ms / 26 ms |
+
+Two real DWG files of model A were matched to their assemblies by the numbers in their names, and shown as unconfirmed matches.
 
 The first opening includes the conversion and happens once per file. A tablet is slower than this computer: expect its first opening to take a few times longer.
 

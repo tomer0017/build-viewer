@@ -20,7 +20,7 @@ git push
 deploy/deploy.sh            # main; or a commit, tag or branch
 ```
 
-It takes about two minutes, and does this:
+It takes a minute or two, and does this:
 
 1. Refuses a commit that is not on GitHub, so that what is live can always be found.
 2. Takes a clean copy of that commit, installs the pinned packages, runs the type check, lint and unit tests, and builds. If anything fails it stops there, with the site untouched.
