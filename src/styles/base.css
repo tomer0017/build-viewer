@@ -1,0 +1,78 @@
+/*
+ * Blueprint blue acts, concrete grey rests, orange means one thing only: the
+ * piece of steel that is selected.
+ */
+:root {
+  /* Height of the blue bar. */
+  --head: 66px;
+  --ink: #0b2440;
+  --ink-soft: #41546a;
+  --blue: #12355b;
+  --blue-deep: #0c2745;
+  --blue-pale: #e2eaf3;
+  --concrete: #eef2f6;
+  --sheet: #ffffff;
+  --line: #cbd4de;
+  --edge: #76879a;
+  --orange: #f26a1b;
+  --orange-pale: #fff0e6;
+  --good: #1c6540;
+  --bad: #a1231c;
+  --bad-pale: #fdeeed;
+  --warn: #7a4a00;
+  --warn-pale: #fff4dc;
+  --focus: #0a69d1;
+
+  --small: 0.9375rem;
+  --text: 1.0625rem;
+  --large: 1.3125rem;
+  --huge: 1.75rem;
+
+  --gap: 12px;
+  --round: 8px;
+  --lift: 0 2px 10px rgb(11 36 64 / 16%);
+
+  font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--concrete);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:lang(en), :lang(ru) { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-size: var(--text); -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h2 { font-size: var(--large); line-height: 1.25; font-weight: 700; text-wrap: balance; }
+h3 { font-size: var(--text); font-weight: 700; }
+h4 { font-size: var(--small); font-weight: 700; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+a { color: inherit; }
+bdi { unicode-bidi: isolate; }
+[hidden] { display: none; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.topbar :focus-visible { outline-color: #fff; outline-offset: -5px; }
+
+.visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.grow { flex: 1; min-inline-size: 0; }
+.hint { color: var(--ink-soft); font-size: var(--small); }
+.amount { color: var(--ink-soft); font-variant-numeric: tabular-nums; font-weight: 400; }
+.missing { color: var(--ink-soft); }
+.warning { color: var(--warn); font-weight: 600; }
+.directional:dir(rtl) { transform: scaleX(-1); }
+
+.not-here { max-inline-size: 34rem; margin: 15vh auto; padding: 24px; display: grid; gap: 16px; justify-items: start; }
+.not-here h1 { font-size: var(--huge); line-height: 1.2; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (prefers-contrast: more) { :root { --line: #5b6b7d; --edge: #0b2440; --ink-soft: #0b2440; } }
+@media (max-width: 899px) { :root { --head: 128px; } }

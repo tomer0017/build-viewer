@@ -1,0 +1,105 @@
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-block-size: 48px; padding: 8px 18px; border: 1.5px solid var(--edge); border-radius: var(--round);
+  background: var(--sheet); color: var(--ink); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; user-select: none; -webkit-user-select: none;
+}
+.button svg { flex: none; }
+@media (hover: hover) { .button:hover:not(:disabled) { background: var(--blue-pale); } }
+.button:active:not(:disabled) { background: #cfdcea; }
+.button:disabled { opacity: 0.45; }
+.button[aria-pressed='true'] { background: var(--blue-pale); border-color: var(--blue); }
+.button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+@media (hover: hover) { .button.primary:hover:not(:disabled) { background: var(--blue-deep); } }
+.button.quiet { border-color: transparent; background: transparent; color: var(--blue); padding-inline: 12px; }
+@media (hover: hover) { .button.quiet:hover:not(:disabled) { background: var(--blue-pale); } }
+.button.danger { color: var(--bad); border-color: var(--bad); }
+@media (hover: hover) { .button.danger:hover:not(:disabled) { background: var(--bad-pale); } }
+.button.open svg { transform: rotate(180deg); }
+.button.after { flex-direction: row-reverse; }
+
+.icon-button {
+  flex: none; display: inline-grid; place-items: center; inline-size: 48px; block-size: 48px; padding: 0; border: 0; border-radius: var(--round); background: transparent; color: var(--ink);
+}
+@media (hover: hover) { .icon-button:hover:not(:disabled) { background: var(--blue-pale); } }
+.icon-button:disabled { opacity: 0.4; }
+
+.tool {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-block-size: 58px; min-inline-size: 58px; padding: 6px 8px; border: 1.5px solid transparent; border-radius: var(--round);
+  background: transparent; color: var(--ink); font-size: var(--small); font-weight: 600; line-height: 1.1; text-align: center; user-select: none; -webkit-user-select: none;
+}
+@media (hover: hover) { .tool:hover:not(:disabled) { background: var(--blue-pale); } }
+.tool:disabled { opacity: 0.4; }
+.tool[aria-pressed='true'], .tool[aria-pressed='true']:hover:not(:disabled) { background: var(--blue); color: #fff; }
+.tool svg { flex: none; }
+
+.segmented { display: inline-flex; padding: 3px; gap: 3px; border: 1.5px solid var(--edge); border-radius: 10px; background: var(--sheet); }
+.segmented.full { display: flex; }
+.segmented button {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 48px; padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; font-weight: 600; line-height: 1.15;
+}
+@media (hover: hover) { .segmented button:hover { background: var(--blue-pale); } }
+.segmented button[aria-pressed='true'] { background: var(--blue); color: #fff; }
+
+.check { display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 4px 2px; cursor: pointer; }
+.check input { flex: none; inline-size: 26px; block-size: 26px; margin: 0; accent-color: var(--blue); }
+.check-text { flex: 1; }
+.check-detail { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.field { display: grid; gap: 6px; font-weight: 600; }
+.field input, .search-box { min-block-size: 52px; border: 1.5px solid var(--edge); border-radius: var(--round); background: var(--sheet); }
+.field input { inline-size: 100%; padding: 8px 14px; font-weight: 400; font-size: var(--text); }
+.search-box { display: flex; align-items: center; gap: 8px; padding-inline: 14px 4px; color: var(--ink-soft); }
+.search-box > svg { flex: none; }
+.search-box input { flex: 1; min-inline-size: 0; block-size: 48px; border: 0; background: transparent; color: var(--ink); font-size: 1.125rem; outline: none; appearance: none; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+/* Marks are typed in Latin letters. In Hebrew they still start next to the magnifier. */
+[dir='rtl'] .search-box input { text-align: right; }
+.search-box input::placeholder { color: var(--ink-soft); opacity: 1; }
+.search-box:focus-within { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+.progress { inline-size: 100%; block-size: 12px; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--sheet); overflow: hidden; }
+.progress-bar { block-size: 100%; background: var(--blue); transition: inline-size 0.3s; }
+
+/* The tag that hangs on the steel, punched hole and all. */
+.mark-tag {
+  position: relative; display: inline-block; padding: 3px 10px 3px 26px; border: 2px solid var(--ink); border-radius: 5px; background: var(--sheet); color: var(--ink);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; font-weight: 700; line-height: 1.2; letter-spacing: 0.01em; overflow-wrap: anywhere; text-align: start;
+}
+.mark-tag::before { content: ''; position: absolute; inset-inline-start: 8px; inset-block-start: 50%; inline-size: 9px; block-size: 9px; border: 2px solid var(--ink); border-radius: 50%; background: var(--concrete); translate: 0 -50%; }
+.mark-tag.large { padding: 6px 16px 6px 36px; font-size: 1.75rem; }
+.mark-tag.large::before { inset-inline-start: 11px; inline-size: 13px; block-size: 13px; }
+.mark-tag.selected { background: var(--orange); }
+.mark-tag.selected::before { background: var(--sheet); }
+
+.dialog {
+  inline-size: min(34rem, calc(100% - 24px)); max-block-size: min(46rem, calc(100dvh - 24px)); padding: 0; border: 0; border-radius: 12px; background: var(--sheet); color: var(--ink); box-shadow: 0 12px 48px rgb(11 36 64 / 35%);
+}
+.dialog::backdrop { background: rgb(11 36 64 / 45%); }
+.dialog-body { display: flex; flex-direction: column; max-block-size: inherit; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 20px; border-block-end: 1px solid var(--line); }
+.dialog-head:dir(rtl) { padding: 10px 20px 10px 12px; }
+.dialog-head h2 { overflow-wrap: anywhere; }
+.dialog-content { padding: 18px 20px 22px; overflow: auto; overscroll-behavior: contain; display: grid; gap: 14px; }
+.stack { display: grid; gap: var(--gap); }
+.stack > .button { justify-content: flex-start; min-block-size: 54px; }
+.row { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.button-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.button-row > .button { flex: 1 1 9rem; }
+.file-name { color: var(--ink-soft); font-size: var(--small); overflow-wrap: anywhere; }
+
+.toast-area { position: fixed; z-index: 30; inset-inline: 12px; inset-block-end: calc(84px + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
+/* While something rises from the bottom, the message moves up: over the model, never over the list that is being used. */
+body:has([data-covers='bottom']) .toast-area { inset-block: calc(var(--head) + 72px) auto; }
+.toast { display: flex; align-items: center; gap: 16px; min-block-size: 60px; padding: 6px 8px 6px 20px; border-radius: 10px; background: var(--ink); color: #fff; box-shadow: var(--lift); pointer-events: auto; }
+.toast:dir(rtl) { padding: 6px 20px 6px 8px; }
+.toast > span:last-child { padding-inline-end: 12px; }
+.toast .button { border-color: #fff; background: transparent; color: #fff; white-space: nowrap; }
+@media (hover: hover) { .toast .button:hover { background: rgb(255 255 255 / 16%); } }
+
+.banner { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1.5px solid var(--edge); border-radius: var(--round); background: var(--sheet); }
+.banner.problem, .problem { background: var(--bad-pale); border-color: var(--bad); }
+.app-notice { display: flex; align-items: center; gap: 14px; margin: 0 auto 20px; inline-size: min(76rem, calc(100% - 32px)); padding: 12px 18px; border-radius: var(--round); background: var(--blue-pale); }
+
+@media (max-width: 599px) {
+  .dialog { inline-size: 100%; max-inline-size: 100%; margin-block-end: 0; border-end-start-radius: 0; border-end-end-radius: 0; padding-block-end: env(safe-area-inset-bottom); }
+  .mark-tag.large { font-size: 1.5rem; }
+}
