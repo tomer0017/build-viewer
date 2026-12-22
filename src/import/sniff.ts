@@ -31,12 +31,12 @@ export async function checkFile(file: Blob & { name: string }): Promise<SourceFo
   return format;
 }
 
-/** Checks the text of an IFC before it is converted, and returns its schema. */
-export function checkIfc(bytes: Uint8Array): string {
-  const head = latin.decode(bytes.subarray(0, 256 * 1024));
+/** Checks the beginning and the end of an IFC before it is converted, and returns its schema. */
+export function checkIfc(start: Uint8Array, end: Uint8Array = start): string {
+  const head = latin.decode(start.subarray(0, 256 * 1024));
   if (!head.includes('ISO-10303-21')) throw new AppError('not_ifc');
   // A cut-off download still opens, with steel missing. On site that is worse than an error.
-  if (!latin.decode(bytes.subarray(Math.max(0, bytes.length - 64 * 1024))).includes('END-ISO-10303-21')) throw new AppError('ifc_truncated');
+  if (!latin.decode(end.subarray(Math.max(0, end.length - 64 * 1024))).includes('END-ISO-10303-21')) throw new AppError('ifc_truncated');
   const schema = /FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'/i.exec(head)?.[1].toUpperCase() ?? '';
   if (!/^IFC(2X3|4)/.test(schema)) throw new AppError('ifc_schema', schema);
   return schema;
