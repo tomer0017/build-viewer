@@ -9,6 +9,14 @@ source deploy/deploy.env
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 fail() { printf 'STOPPED: %s\n' "$*" >&2; exit 1; }
 
+# The Node version of .nvmrc, whatever this terminal happens to use.
+NODE_MAJOR="$(tr -dc '0-9.' < .nvmrc | cut -d. -f1)"
+if [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)" != "$NODE_MAJOR" ]; then
+  NEWEST="$(ls -d "$HOME/.nvm/versions/node/v$NODE_MAJOR."* 2>/dev/null | sort -V | tail -1 || true)"
+  [ -n "$NEWEST" ] || fail "Node $NODE_MAJOR is needed: nvm install"
+  PATH="$NEWEST/bin:$PATH"
+fi
+
 # Short on purpose: the address of an SSH socket may not be longer than about 100 characters.
 WORK="$(mktemp -d /tmp/buildartlab.XXXXXX)"
 # One connection for everything that follows: faster, and one place to retry a network that drops new ones.
