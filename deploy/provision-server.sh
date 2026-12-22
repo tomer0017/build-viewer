@@ -1,4 +1,4 @@
-# Runs on the server as root, sent there by deploy/provision.sh.
+# Runs on the server as root, sent there by deploy/provision.sh. It arrives on standard input, so nothing in here may read from there.
 set -euo pipefail
 DOMAIN="$1" SITE_USER="$2" TEMPLATE="$(base64 -d <<<"$3")" KEY="$4"
 CONF="/etc/nginx/sites-enabled/$DOMAIN.conf"
@@ -28,7 +28,7 @@ log "backup: $BACKUP"
 
 if [ "$(panel "select count(*) from site where domain_name = '$DOMAIN';")" = 0 ]; then
   # The password is thrown away: the site's user signs in with a key only.
-  clpctl site:add:static --domainName="$DOMAIN" --siteUser="$SITE_USER" --siteUserPassword="$(openssl rand -base64 30 | tr -d '/+=')"
+  clpctl site:add:static --domainName="$DOMAIN" --siteUser="$SITE_USER" --siteUserPassword="$(openssl rand -base64 30 | tr -d '/+=')" </dev/null
   log "site created"
 fi
 [ "$(panel "select user from site where domain_name = '$DOMAIN';")" = "$SITE_USER" ] || { echo "the site belongs to another user" >&2; exit 1; }
@@ -64,7 +64,7 @@ log "web server configured"
 
 CERT="/etc/nginx/ssl-certificates/$DOMAIN.crt"
 if ! openssl x509 -in "$CERT" -noout -issuer 2>/dev/null | grep -qi "let's encrypt" || ! openssl x509 -in "$CERT" -noout -checkend 2592000 >/dev/null; then
-  clpctl lets-encrypt:install:certificate --domainName="$DOMAIN"
+  clpctl lets-encrypt:install:certificate --domainName="$DOMAIN" </dev/null
   # The panel may have written its own version of the file.
   [ "$(render)" = "$(cat "$CONF")" ] || apply
 fi

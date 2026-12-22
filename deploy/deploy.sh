@@ -19,9 +19,10 @@ git archive "$SHA" | tar -x -C "$WORK/source"
 (
   cd "$WORK/source"
   npm ci --no-audit --no-fund --loglevel=error
-  npm run --silent check
+  npm run --silent check > "$WORK/check.txt" 2>&1 & CHECK=$!
   SOURCE_COMMIT="$SHA" SITE_URL="https://$DOMAIN" npm run --silent build
-) > "$WORK/build.txt" 2>&1 || { tail -40 "$WORK/build.txt" >&2; fail "the build failed, nothing was changed"; }
+  wait "$CHECK" || { cat "$WORK/check.txt"; exit 1; }
+) > "$WORK/build.txt" 2>&1 || { tail -40 "$WORK/build.txt" >&2; fail "the build or its tests failed, nothing was changed"; }
 (cd "$WORK/source/dist" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256 > "$WORK/files.sha256" && mv "$WORK/files.sha256" .files.sha256)
 COPYFILE_DISABLE=1 tar -C "$WORK/source/dist" -czf "$WORK/site.tgz" .
 log "built, checked and packed: $(du -h "$WORK/site.tgz" | cut -f1 | tr -d ' ')"
