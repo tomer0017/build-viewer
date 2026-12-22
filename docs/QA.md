@@ -15,9 +15,9 @@ Results of 22 and 23 December 2026, on a MacBook with 8 cores and 16 GB. Browser
 | | Pixel 7, Chromium, Russian | 27 passed, 1 not applicable |
 | Browser tests, live site | Desktop, all but the two offline tests | 35 passed |
 | | iPad, all but the two offline tests | 27 passed, 1 not applicable |
-| | Android tablet: model and accessibility | 11 passed, 1 not applicable |
-| | Phone: drawings and accessibility | 10 passed, 1 not applicable |
-| Live site with the connection cut | Desktop and Android tablet | Opened a model, searched, opened its drawing and imported a new IFC |
+| | Android tablet | 27 passed, 1 not applicable |
+| | Phone | 27 passed, 1 not applicable |
+| Live site with the connection cut | Desktop, Android tablet and phone | Opened a model, searched, opened its drawing and imported a new IFC |
 | `deploy/verify.mjs` | Live site | 25 checks passed |
 | Going back to an earlier release, and forward again | Live site | Works, in about eight seconds with its checks |
 | A deployment whose checks fail (made to fail) | Live site | The previous release came back by itself |
